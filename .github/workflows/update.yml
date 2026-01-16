@@ -1,0 +1,104 @@
+name: Update ETF Data
+
+on:
+  schedule:
+    # 每天台灣時間早上 8:00 執行 (UTC 00:00)
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    # 允許手動觸發
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install requests beautifulsoup4
+
+      - name: Run ETF data scraper
+        run: python scripts/update-data.py
+        continue-on-error: true
+        id: scraper
+
+      - name: Validate JSON files
+        run: |
+          python -c "
+          import json
+          import sys
+          files = ['data/etf-list.json', 'data/dividends.json', 'data/calendar.json']
+          for f in files:
+              try:
+                  with open(f, 'r', encoding='utf-8') as file:
+                      json.load(file)
+                  print(f'✓ {f} is valid')
+              except Exception as e:
+                  print(f'✗ {f} is invalid: {e}')
+                  sys.exit(1)
+          "
+
+      - name: Commit and push changes
+        run: |
+          git config user.name "GitHub Actions Bot"
+          git config user.email "actions@github.com"
+          git add data/
+
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "📊 Update ETF data $(date +%Y-%m-%d)"
+            git push
+          fi
+
+      - name: Create issue on scraper failure
+        if: steps.scraper.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = '⚠️ ETF 資料更新失敗';
+            const body = `
+            ## 問題描述
+
+            爬蟲腳本執行失敗，可能原因：
+            - 資料來源網站結構變更
+            - 網路連線問題
+            - 請求被阻擋
+
+            ## 執行時間
+            ${new Date().toISOString()}
+
+            ## 行動項目
+            1. 檢查 [workflow 執行記錄](https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})
+            2. 確認資料來源網站是否正常
+            3. 如有需要，更新爬蟲腳本
+            `;
+
+            // 檢查是否已有相同標題的 open issue
+            const issues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'scraper-failure'
+            });
+
+            const existingIssue = issues.data.find(i => i.title === title);
+
+            if (!existingIssue) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: title,
+                body: body,
+                labels: ['scraper-failure', 'bug']
+              });
+            }

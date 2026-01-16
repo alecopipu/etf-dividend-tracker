@@ -1,0 +1,45 @@
+{
+  "lastUpdated": "2026-01-17",
+  "etfs": [
+    {
+      "code": "0050",
+      "name": "元大台灣50",
+      "type": "股票型",
+      "issuer": "元大投信",
+      "dividendFrequency": "半年配",
+      "trackingIndex": "臺灣50指數"
+    },
+    {
+      "code": "0056",
+      "name": "元大高股息",
+      "type": "股票型",
+      "issuer": "元大投信",
+      "dividendFrequency": "季配",
+      "trackingIndex": "臺灣高股息指數"
+    },
+    {
+      "code": "00878",
+      "name": "國泰永續高股息",
+      "type": "股票型",
+      "issuer": "國泰投信",
+      "dividendFrequency": "季配",
+      "trackingIndex": "MSCI臺灣ESG永續高股息精選30指數"
+    },
+    {
+      "code": "00919",
+      "name": "群益台灣精選高息",
+      "type": "股票型",
+      "issuer": "群益投信",
+      "dividendFrequency": "月配",
+      "trackingIndex": "臺灣精選高息指數"
+    },
+    {
+      "code": "00929",
+      "name": "復華台灣科技優息",
+      "type": "股票型",
+      "issuer": "復華投信",
+      "dividendFrequency": "月配",
+      "trackingIndex": "臺灣科技優息指數"
+    }
+  ]
+}

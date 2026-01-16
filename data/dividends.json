@@ -1,0 +1,132 @@
+{
+  "0050": [
+    {
+      "year": 2025,
+      "exDate": "2025-07-18",
+      "paymentDate": "2025-08-15",
+      "cashDividend": 1.8,
+      "stockDividend": 0,
+      "yieldAtEx": 2.4
+    },
+    {
+      "year": 2025,
+      "exDate": "2025-01-20",
+      "paymentDate": "2025-02-15",
+      "cashDividend": 2.0,
+      "stockDividend": 0,
+      "yieldAtEx": 2.6
+    },
+    {
+      "year": 2024,
+      "exDate": "2024-07-19",
+      "paymentDate": "2024-08-16",
+      "cashDividend": 1.7,
+      "stockDividend": 0,
+      "yieldAtEx": 2.3
+    }
+  ],
+  "0056": [
+    {
+      "year": 2025,
+      "exDate": "2025-10-17",
+      "paymentDate": "2025-11-14",
+      "cashDividend": 0.79,
+      "stockDividend": 0,
+      "yieldAtEx": 6.8
+    },
+    {
+      "year": 2025,
+      "exDate": "2025-07-18",
+      "paymentDate": "2025-08-15",
+      "cashDividend": 0.66,
+      "stockDividend": 0,
+      "yieldAtEx": 7.1
+    },
+    {
+      "year": 2025,
+      "exDate": "2025-04-18",
+      "paymentDate": "2025-05-16",
+      "cashDividend": 0.73,
+      "stockDividend": 0,
+      "yieldAtEx": 6.9
+    },
+    {
+      "year": 2025,
+      "exDate": "2025-01-17",
+      "paymentDate": "2025-02-14",
+      "cashDividend": 0.68,
+      "stockDividend": 0,
+      "yieldAtEx": 7.2
+    }
+  ],
+  "00878": [
+    {
+      "year": 2025,
+      "exDate": "2025-11-18",
+      "paymentDate": "2025-12-12",
+      "cashDividend": 0.35,
+      "stockDividend": 0,
+      "yieldAtEx": 7.5
+    },
+    {
+      "year": 2025,
+      "exDate": "2025-08-18",
+      "paymentDate": "2025-09-12",
+      "cashDividend": 0.32,
+      "stockDividend": 0,
+      "yieldAtEx": 7.2
+    },
+    {
+      "year": 2025,
+      "exDate": "2025-05-19",
+      "paymentDate": "2025-06-13",
+      "cashDividend": 0.30,
+      "stockDividend": 0,
+      "yieldAtEx": 7.0
+    },
+    {
+      "year": 2025,
+      "exDate": "2025-02-18",
+      "paymentDate": "2025-03-14",
+      "cashDividend": 0.28,
+      "stockDividend": 0,
+      "yieldAtEx": 6.8
+    }
+  ],
+  "00919": [
+    {
+      "year": 2025,
+      "exDate": "2025-12-16",
+      "paymentDate": "2026-01-10",
+      "cashDividend": 0.15,
+      "stockDividend": 0,
+      "yieldAtEx": 8.5
+    },
+    {
+      "year": 2025,
+      "exDate": "2025-11-17",
+      "paymentDate": "2025-12-11",
+      "cashDividend": 0.15,
+      "stockDividend": 0,
+      "yieldAtEx": 8.3
+    }
+  ],
+  "00929": [
+    {
+      "year": 2025,
+      "exDate": "2025-12-15",
+      "paymentDate": "2026-01-08",
+      "cashDividend": 0.11,
+      "stockDividend": 0,
+      "yieldAtEx": 7.2
+    },
+    {
+      "year": 2025,
+      "exDate": "2025-11-15",
+      "paymentDate": "2025-12-09",
+      "cashDividend": 0.11,
+      "stockDividend": 0,
+      "yieldAtEx": 7.0
+    }
+  ]
+}

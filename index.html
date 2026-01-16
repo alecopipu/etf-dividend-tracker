@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ETF 股息追蹤器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #004177 0%, #0066b3 100%);
+      color: white;
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255,255,255,0.25);
+    }
+
+    .tab-btn.active {
+      background: white;
+      color: #004177;
+      font-weight: 600;
+    }
+
+    /* Tab Content */
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.3s;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Calendar */
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .calendar-nav {
+      background: #004177;
+      color: white;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.2rem;
+    }
+
+    .calendar-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #004177;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .calendar-weekday {
+      text-align: center;
+      font-weight: 600;
+      color: #666;
+      padding: 8px;
+      font-size: 0.85rem;
+    }
+
+    .calendar-day {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      position: relative;
+      transition: background 0.2s;
+    }
+
+    .calendar-day:hover {
+      background: #e8f4fd;
+    }
+
+    .calendar-day.today {
+      background: #e8f4fd;
+      font-weight: 600;
+    }
+
+    .calendar-day.empty {
+      cursor: default;
+    }
+
+    .calendar-day.empty:hover {
+      background: transparent;
+    }
+
+    .day-markers {
+      display: flex;
+      gap: 3px;
+      margin-top: 2px;
+    }
+
+    .marker {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .marker.ex-date {
+      background: #e74c3c;
+    }
+
+    .marker.payment-date {
+      background: #27ae60;
+    }
+
+    .calendar-legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 16px;
+      justify-content: center;
+      font-size: 0.85rem;
+      color: #666;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Event Popup */
+    .event-popup {
+      display: none;
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .event-popup.show {
+      display: block;
+    }
+
+    .event-popup h3 {
+      color: #004177;
+      margin-bottom: 12px;
+    }
+
+    .event-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .event-item:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Holdings */
+    .holdings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .holdings-header h2 {
+      color: #004177;
+      font-size: 1.2rem;
+    }
+
+    .btn-primary {
+      background: #004177;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+
+    .btn-primary:hover {
+      background: #003366;
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      margin-right: 8px;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .holding-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .holding-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .holding-code {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #004177;
+    }
+
+    .holding-name {
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .holding-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: #888;
+    }
+
+    .stat-value {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .holding-dividend {
+      background: #e8f4fd;
+      padding: 12px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dividend-label {
+      color: #004177;
+    }
+
+    .dividend-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #004177;
+    }
+
+    .holdings-summary {
+      background: linear-gradient(135deg, #004177 0%, #0066b3 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .summary-item {
+      text-align: center;
+    }
+
+    .summary-label {
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+
+    .summary-value {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 400px;
+    }
+
+    .modal-title {
+      font-size: 1.2rem;
+      color: #004177;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 500;
+      color: #333;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #004177;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    /* Search */
+    .search-box {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .search-input:focus {
+      outline: none;
+      box-shadow: 0 2px 12px rgba(0,65,119,0.2);
+    }
+
+    .etf-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .etf-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+
+    .etf-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .etf-code {
+      font-weight: 600;
+      color: #004177;
+    }
+
+    .etf-type {
+      background: #e8f4fd;
+      color: #004177;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+    }
+
+    .etf-name {
+      color: #333;
+      margin-bottom: 4px;
+    }
+
+    .etf-meta {
+      font-size: 0.85rem;
+      color: #888;
+    }
+
+    .etf-history {
+      display: none;
+      margin-top: 16px;
+      border-top: 1px solid #eee;
+      padding-top: 16px;
+    }
+
+    .etf-card.expanded .etf-history {
+      display: block;
+    }
+
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .history-table th,
+    .history-table td {
+      padding: 10px 8px;
+      text-align: left;
+    }
+
+    .history-table th {
+      background: #f8f9fa;
+      font-weight: 600;
+      color: #666;
+    }
+
+    .history-table tr:nth-child(even) {
+      background: #f8f9fa;
+    }
+
+    /* Calculator */
+    .calculator-form {
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .calculator-result {
+      background: linear-gradient(135deg, #004177 0%, #0066b3 100%);
+      color: white;
+      padding: 24px;
+      border-radius: 12px;
+      margin-top: 20px;
+      text-align: center;
+      display: none;
+    }
+
+    .calculator-result.show {
+      display: block;
+    }
+
+    .result-label {
+      font-size: 0.95rem;
+      opacity: 0.9;
+      margin-bottom: 4px;
+    }
+
+    .result-value {
+      font-size: 2rem;
+      font-weight: 600;
+    }
+
+    .result-sub {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255,255,255,0.2);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .result-sub-item {
+      text-align: center;
+    }
+
+    .result-sub-label {
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+
+    .result-sub-value {
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #888;
+      font-size: 0.85rem;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #888;
+    }
+
+    .empty-state-icon {
+      font-size: 3rem;
+      margin-bottom: 12px;
+    }
+
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+
+    /* Error */
+    .error-message {
+      background: #fff5f5;
+      color: #c53030;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .error-message.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ETF 股息追蹤器</h1>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="calendar">日曆</button>
+      <button class="tab-btn" data-tab="holdings">持股</button>
+      <button class="tab-btn" data-tab="search">查詢</button>
+      <button class="tab-btn" data-tab="calculator">試算</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="error-container" class="error-message"></div>
+
+    <!-- Calendar Tab -->
+    <div id="calendar" class="tab-content active">
+      <div class="calendar-header">
+        <button class="calendar-nav" id="prev-month">◀</button>
+        <span class="calendar-title" id="calendar-title"></span>
+        <button class="calendar-nav" id="next-month">▶</button>
+      </div>
+      <div class="calendar-grid" id="calendar-grid"></div>
+      <div class="calendar-legend">
+        <div class="legend-item">
+          <div class="marker ex-date"></div>
+          <span>除息日</span>
+        </div>
+        <div class="legend-item">
+          <div class="marker payment-date"></div>
+          <span>發放日</span>
+        </div>
+      </div>
+      <div class="event-popup" id="event-popup">
+        <h3 id="event-date"></h3>
+        <div id="event-list"></div>
+      </div>
+    </div>
+
+    <!-- Holdings Tab -->
+    <div id="holdings" class="tab-content">
+      <div class="holdings-header">
+        <h2>我的持股</h2>
+        <button class="btn-primary" id="add-holding-btn">+ 新增持股</button>
+      </div>
+      <div id="holdings-list"></div>
+      <div class="holdings-summary" id="holdings-summary" style="display: none;">
+        <div class="summary-item">
+          <div class="summary-label">年度預估總股息</div>
+          <div class="summary-value" id="total-dividend">$0</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">平均殖利率</div>
+          <div class="summary-value" id="avg-yield">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search Tab -->
+    <div id="search" class="tab-content">
+      <div class="search-box">
+        <input type="text" class="search-input" id="search-input" placeholder="搜尋 ETF 代碼或名稱...">
+      </div>
+      <div id="etf-list"></div>
+    </div>
+
+    <!-- Calculator Tab -->
+    <div id="calculator" class="tab-content">
+      <div class="calculator-form">
+        <div class="form-group">
+          <label for="calc-etf">ETF 代碼</label>
+          <select id="calc-etf">
+            <option value="">請選擇 ETF</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="calc-shares">持有股數</label>
+          <input type="number" id="calc-shares" placeholder="例如：1000" min="1">
+        </div>
+        <button class="btn-primary" id="calc-btn" style="width: 100%;">計算年化收益</button>
+      </div>
+      <div class="calculator-result" id="calc-result">
+        <div class="result-label">預估年度股息</div>
+        <div class="result-value" id="calc-annual"></div>
+        <div class="result-sub">
+          <div class="result-sub-item">
+            <div class="result-sub-label">單次配息</div>
+            <div class="result-sub-value" id="calc-per-div"></div>
+          </div>
+          <div class="result-sub-item">
+            <div class="result-sub-label">配息頻率</div>
+            <div class="result-sub-value" id="calc-freq"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Holding Modal -->
+  <div class="modal" id="holding-modal">
+    <div class="modal-content">
+      <h3 class="modal-title" id="modal-title">新增持股</h3>
+      <form id="holding-form">
+        <input type="hidden" id="holding-index">
+        <div class="form-group">
+          <label for="holding-etf">ETF 代碼</label>
+          <select id="holding-etf" required>
+            <option value="">請選擇 ETF</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="holding-shares">持有股數</label>
+          <input type="number" id="holding-shares" placeholder="例如：1000" min="1" required>
+        </div>
+        <div class="form-group">
+          <label for="holding-cost">平均成本</label>
+          <input type="number" id="holding-cost" placeholder="例如：35.50" min="0" step="0.01" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="cancel-modal">取消</button>
+          <button type="submit" class="btn-primary">儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    <div id="last-updated"></div>
+  </footer>
+
+  <script>
+    // ===== 內嵌資料 (避免 CORS 問題) =====
+    const EMBEDDED_ETF_DATA = {
+      "lastUpdated": "2026-01-17",
+      "etfs": [
+        { "code": "0050", "name": "元大台灣50", "issuer": "元大投信", "type": "市值型", "dividendFrequency": "半年配" },
+        { "code": "0056", "name": "元大高股息", "issuer": "元大投信", "type": "高股息", "dividendFrequency": "季配" },
+        { "code": "00878", "name": "國泰永續高股息", "issuer": "國泰投信", "type": "高股息", "dividendFrequency": "季配" },
+        { "code": "00919", "name": "群益台灣精選高息", "issuer": "群益投信", "type": "高股息", "dividendFrequency": "月配" },
+        { "code": "00929", "name": "復華台灣科技優息", "issuer": "復華投信", "type": "高股息", "dividendFrequency": "月配" },
+        { "code": "00713", "name": "元大台灣高息低波", "issuer": "元大投信", "type": "高股息", "dividendFrequency": "季配" },
+        { "code": "00881", "name": "國泰台灣5G+", "issuer": "國泰投信", "type": "主題型", "dividendFrequency": "半年配" },
+        { "code": "006208", "name": "富邦台50", "issuer": "富邦投信", "type": "市值型", "dividendFrequency": "半年配" }
+      ]
+    };
+
+    const EMBEDDED_DIVIDEND_DATA = {
+      "0050": [
+        { "year": 2025, "exDate": "2025-07-18", "paymentDate": "2025-08-15", "cashDividend": 2.2, "yieldAtEx": 1.48 },
+        { "year": 2025, "exDate": "2025-01-20", "paymentDate": "2025-02-18", "cashDividend": 2.0, "yieldAtEx": 1.35 },
+        { "year": 2024, "exDate": "2024-07-18", "paymentDate": "2024-08-15", "cashDividend": 2.5, "yieldAtEx": 1.52 }
+      ],
+      "0056": [
+        { "year": 2025, "exDate": "2025-10-22", "paymentDate": "2025-11-18", "cashDividend": 0.78, "yieldAtEx": 2.1 },
+        { "year": 2025, "exDate": "2025-07-17", "paymentDate": "2025-08-14", "cashDividend": 0.75, "yieldAtEx": 2.0 },
+        { "year": 2025, "exDate": "2025-04-17", "paymentDate": "2025-05-15", "cashDividend": 0.72, "yieldAtEx": 1.95 },
+        { "year": 2025, "exDate": "2025-01-17", "paymentDate": "2025-02-14", "cashDividend": 0.72, "yieldAtEx": 1.92 }
+      ],
+      "00878": [
+        { "year": 2025, "exDate": "2025-11-18", "paymentDate": "2025-12-13", "cashDividend": 0.35, "yieldAtEx": 1.6 },
+        { "year": 2025, "exDate": "2025-08-18", "paymentDate": "2025-09-13", "cashDividend": 0.36, "yieldAtEx": 1.65 },
+        { "year": 2025, "exDate": "2025-05-18", "paymentDate": "2025-06-13", "cashDividend": 0.35, "yieldAtEx": 1.62 },
+        { "year": 2025, "exDate": "2025-02-18", "paymentDate": "2025-03-13", "cashDividend": 0.36, "yieldAtEx": 1.68 }
+      ],
+      "00919": [
+        { "year": 2026, "exDate": "2026-01-15", "paymentDate": "2026-02-10", "cashDividend": 0.16, "yieldAtEx": 0.68 },
+        { "year": 2025, "exDate": "2025-12-15", "paymentDate": "2026-01-10", "cashDividend": 0.15, "yieldAtEx": 0.65 },
+        { "year": 2025, "exDate": "2025-11-15", "paymentDate": "2025-12-10", "cashDividend": 0.16, "yieldAtEx": 0.68 }
+      ],
+      "00929": [
+        { "year": 2026, "exDate": "2026-01-15", "paymentDate": "2026-02-07", "cashDividend": 0.12, "yieldAtEx": 0.62 },
+        { "year": 2025, "exDate": "2025-12-15", "paymentDate": "2026-01-07", "cashDividend": 0.11, "yieldAtEx": 0.58 },
+        { "year": 2025, "exDate": "2025-11-15", "paymentDate": "2025-12-07", "cashDividend": 0.12, "yieldAtEx": 0.62 }
+      ],
+      "00713": [
+        { "year": 2025, "exDate": "2025-10-20", "paymentDate": "2025-11-15", "cashDividend": 1.05, "yieldAtEx": 2.1 },
+        { "year": 2025, "exDate": "2025-07-20", "paymentDate": "2025-08-15", "cashDividend": 1.02, "yieldAtEx": 2.0 }
+      ],
+      "00881": [
+        { "year": 2025, "exDate": "2025-07-22", "paymentDate": "2025-08-20", "cashDividend": 0.28, "yieldAtEx": 1.5 },
+        { "year": 2025, "exDate": "2025-01-22", "paymentDate": "2025-02-20", "cashDividend": 0.25, "yieldAtEx": 1.35 }
+      ],
+      "006208": [
+        { "year": 2025, "exDate": "2025-07-20", "paymentDate": "2025-08-18", "cashDividend": 2.8, "yieldAtEx": 1.55 },
+        { "year": 2025, "exDate": "2025-01-18", "paymentDate": "2025-02-16", "cashDividend": 2.5, "yieldAtEx": 1.42 }
+      ]
+    };
+
+    const EMBEDDED_CALENDAR_DATA = {
+      "lastUpdated": "2026-01-17",
+      "upcoming": [
+        { "code": "0050", "name": "元大台灣50", "exDate": "2026-01-20", "paymentDate": "2026-02-15", "dividend": 2.1 },
+        { "code": "0056", "name": "元大高股息", "exDate": "2026-01-17", "paymentDate": "2026-02-14", "dividend": 0.72 },
+        { "code": "00878", "name": "國泰永續高股息", "exDate": "2026-02-18", "paymentDate": "2026-03-13", "dividend": 0.36 },
+        { "code": "00919", "name": "群益台灣精選高息", "exDate": "2026-01-15", "paymentDate": "2026-02-10", "dividend": 0.16 },
+        { "code": "00929", "name": "復華台灣科技優息", "exDate": "2026-01-15", "paymentDate": "2026-02-07", "dividend": 0.12 },
+        { "code": "00713", "name": "元大台灣高息低波", "exDate": "2026-01-22", "paymentDate": "2026-02-18", "dividend": 1.08 },
+        { "code": "006208", "name": "富邦台50", "exDate": "2026-01-18", "paymentDate": "2026-02-16", "dividend": 2.6 }
+      ]
+    };
+
+    // App State
+    let etfData = EMBEDDED_ETF_DATA;
+    let dividendData = EMBEDDED_DIVIDEND_DATA;
+    let calendarData = EMBEDDED_CALENDAR_DATA;
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth();
+
+    // Initialize App
+    function init() {
+      try {
+        initTabs();
+        initCalendar();
+        initHoldings();
+        initSearch();
+        initCalculator();
+        document.getElementById('last-updated').textContent =
+          `資料更新時間：${etfData.lastUpdated || calendarData.lastUpdated || '未知'}`;
+      } catch (error) {
+        showError('初始化失敗');
+        console.error(error);
+      }
+    }
+
+    // Error Handling
+    function showError(message) {
+      const el = document.getElementById('error-container');
+      el.textContent = message;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 5000);
+    }
+
+    // Tabs
+    function initTabs() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.tab).classList.add('active');
+        });
+      });
+    }
+
+    // Calendar
+    function initCalendar() {
+      document.getElementById('prev-month').addEventListener('click', () => {
+        currentMonth--;
+        if (currentMonth < 0) {
+          currentMonth = 11;
+          currentYear--;
+        }
+        renderCalendar();
+      });
+
+      document.getElementById('next-month').addEventListener('click', () => {
+        currentMonth++;
+        if (currentMonth > 11) {
+          currentMonth = 0;
+          currentYear++;
+        }
+        renderCalendar();
+      });
+
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const title = document.getElementById('calendar-title');
+      title.textContent = `${currentYear} 年 ${currentMonth + 1} 月`;
+
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      // Weekday headers
+      const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+      weekdays.forEach(day => {
+        const el = document.createElement('div');
+        el.className = 'calendar-weekday';
+        el.textContent = day;
+        grid.appendChild(el);
+      });
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const today = new Date();
+
+      // Empty cells before first day
+      for (let i = 0; i < firstDay; i++) {
+        const el = document.createElement('div');
+        el.className = 'calendar-day empty';
+        grid.appendChild(el);
+      }
+
+      // Day cells
+      for (let day = 1; day <= daysInMonth; day++) {
+        const el = document.createElement('div');
+        el.className = 'calendar-day';
+
+        const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const events = getEventsForDate(dateStr);
+
+        if (today.getFullYear() === currentYear &&
+            today.getMonth() === currentMonth &&
+            today.getDate() === day) {
+          el.classList.add('today');
+        }
+
+        el.innerHTML = `<span>${day}</span>`;
+
+        if (events.length > 0) {
+          const markers = document.createElement('div');
+          markers.className = 'day-markers';
+
+          const hasExDate = events.some(e => e.type === 'ex');
+          const hasPayDate = events.some(e => e.type === 'payment');
+
+          if (hasExDate) {
+            const m = document.createElement('div');
+            m.className = 'marker ex-date';
+            markers.appendChild(m);
+          }
+          if (hasPayDate) {
+            const m = document.createElement('div');
+            m.className = 'marker payment-date';
+            markers.appendChild(m);
+          }
+          el.appendChild(markers);
+
+          el.addEventListener('click', () => showEventPopup(dateStr, events));
+        }
+
+        grid.appendChild(el);
+      }
+    }
+
+    function getEventsForDate(dateStr) {
+      const events = [];
+      calendarData.upcoming.forEach(e => {
+        if (e.exDate === dateStr) {
+          events.push({ ...e, type: 'ex' });
+        }
+        if (e.paymentDate === dateStr) {
+          events.push({ ...e, type: 'payment' });
+        }
+      });
+      return events;
+    }
+
+    function showEventPopup(dateStr, events) {
+      const popup = document.getElementById('event-popup');
+      const dateEl = document.getElementById('event-date');
+      const listEl = document.getElementById('event-list');
+
+      dateEl.textContent = dateStr;
+      listEl.innerHTML = events.map(e => `
+        <div class="event-item">
+          <div>
+            <strong>${e.code}</strong> ${e.name}
+            <div style="font-size: 0.85rem; color: #666;">
+              ${e.type === 'ex' ? '除息日' : '發放日'}
+            </div>
+          </div>
+          <div style="font-weight: 600; color: #004177;">
+            $${e.dividend}
+          </div>
+        </div>
+      `).join('');
+
+      popup.classList.add('show');
+    }
+
+    // Holdings
+    function loadHoldings() {
+      try {
+        return JSON.parse(localStorage.getItem('etf-holdings') || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHoldings(holdings) {
+      localStorage.setItem('etf-holdings', JSON.stringify(holdings));
+    }
+
+    function initHoldings() {
+      // Populate ETF select
+      const select = document.getElementById('holding-etf');
+      etfData.etfs.forEach(etf => {
+        const opt = document.createElement('option');
+        opt.value = etf.code;
+        opt.textContent = `${etf.code} - ${etf.name}`;
+        select.appendChild(opt);
+      });
+
+      document.getElementById('add-holding-btn').addEventListener('click', () => {
+        document.getElementById('modal-title').textContent = '新增持股';
+        document.getElementById('holding-form').reset();
+        document.getElementById('holding-index').value = '';
+        document.getElementById('holding-modal').classList.add('show');
+      });
+
+      document.getElementById('cancel-modal').addEventListener('click', () => {
+        document.getElementById('holding-modal').classList.remove('show');
+      });
+
+      document.getElementById('holding-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const holdings = loadHoldings();
+        const index = document.getElementById('holding-index').value;
+        const newHolding = {
+          code: document.getElementById('holding-etf').value,
+          shares: parseInt(document.getElementById('holding-shares').value),
+          avgCost: parseFloat(document.getElementById('holding-cost').value)
+        };
+
+        if (index !== '') {
+          holdings[parseInt(index)] = newHolding;
+        } else {
+          holdings.push(newHolding);
+        }
+
+        saveHoldings(holdings);
+        document.getElementById('holding-modal').classList.remove('show');
+        renderHoldings();
+      });
+
+      renderHoldings();
+    }
+
+    function renderHoldings() {
+      const holdings = loadHoldings();
+      const listEl = document.getElementById('holdings-list');
+      const summaryEl = document.getElementById('holdings-summary');
+
+      if (holdings.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">📊</div>
+            <div>尚未新增任何持股</div>
+            <div style="margin-top: 8px; font-size: 0.9rem;">點擊「新增持股」開始追蹤</div>
+          </div>
+        `;
+        summaryEl.style.display = 'none';
+        return;
+      }
+
+      let totalDividend = 0;
+      let totalCost = 0;
+
+      listEl.innerHTML = holdings.map((h, i) => {
+        const etf = etfData.etfs.find(e => e.code === h.code);
+        const divHistory = dividendData[h.code] || [];
+
+        // Calculate annual dividend based on frequency
+        let annualDiv = 0;
+        let freqMultiplier = 1;
+        if (etf) {
+          if (etf.dividendFrequency === '月配') freqMultiplier = 12;
+          else if (etf.dividendFrequency === '季配') freqMultiplier = 4;
+          else if (etf.dividendFrequency === '半年配') freqMultiplier = 2;
+          else freqMultiplier = 1;
+        }
+
+        if (divHistory.length > 0) {
+          const avgDiv = divHistory.slice(0, freqMultiplier).reduce((sum, d) => sum + d.cashDividend, 0) / Math.min(divHistory.length, freqMultiplier);
+          annualDiv = avgDiv * freqMultiplier * h.shares;
+        }
+
+        totalDividend += annualDiv;
+        totalCost += h.shares * h.avgCost;
+
+        const yieldRate = h.avgCost > 0 ? ((annualDiv / (h.shares * h.avgCost)) * 100).toFixed(2) : 0;
+
+        return `
+          <div class="holding-card">
+            <div class="holding-title">
+              <div>
+                <span class="holding-code">${h.code}</span>
+                <span class="holding-name">${etf ? etf.name : ''}</span>
+              </div>
+            </div>
+            <div class="holding-stats">
+              <div class="stat">
+                <div class="stat-label">持有股數</div>
+                <div class="stat-value">${h.shares.toLocaleString()}</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">平均成本</div>
+                <div class="stat-value">$${h.avgCost.toFixed(2)}</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">總成本</div>
+                <div class="stat-value">$${(h.shares * h.avgCost).toLocaleString()}</div>
+              </div>
+            </div>
+            <div class="holding-dividend">
+              <span class="dividend-label">預估年股息 (殖利率 ${yieldRate}%)</span>
+              <span class="dividend-value">$${Math.round(annualDiv).toLocaleString()}</span>
+            </div>
+            <div style="margin-top: 12px; text-align: right;">
+              <button class="btn-secondary" onclick="editHolding(${i})">編輯</button>
+              <button class="btn-danger" onclick="deleteHolding(${i})">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const avgYield = totalCost > 0 ? ((totalDividend / totalCost) * 100).toFixed(2) : 0;
+      document.getElementById('total-dividend').textContent = `$${Math.round(totalDividend).toLocaleString()}`;
+      document.getElementById('avg-yield').textContent = `${avgYield}%`;
+      summaryEl.style.display = 'grid';
+    }
+
+    function editHolding(index) {
+      const holdings = loadHoldings();
+      const h = holdings[index];
+      document.getElementById('modal-title').textContent = '編輯持股';
+      document.getElementById('holding-index').value = index;
+      document.getElementById('holding-etf').value = h.code;
+      document.getElementById('holding-shares').value = h.shares;
+      document.getElementById('holding-cost').value = h.avgCost;
+      document.getElementById('holding-modal').classList.add('show');
+    }
+
+    function deleteHolding(index) {
+      if (!confirm('確定要刪除此持股？')) return;
+      const holdings = loadHoldings();
+      holdings.splice(index, 1);
+      saveHoldings(holdings);
+      renderHoldings();
+    }
+
+    // Search
+    function initSearch() {
+      const input = document.getElementById('search-input');
+      input.addEventListener('input', () => renderEtfList(input.value));
+      renderEtfList('');
+    }
+
+    function renderEtfList(query) {
+      const listEl = document.getElementById('etf-list');
+      const filtered = etfData.etfs.filter(e =>
+        e.code.includes(query) || e.name.includes(query)
+      );
+
+      listEl.innerHTML = filtered.map(etf => {
+        const divHistory = dividendData[etf.code] || [];
+        return `
+          <div class="etf-card" onclick="toggleEtfCard(this)">
+            <div class="etf-header">
+              <span class="etf-code">${etf.code}</span>
+              <span class="etf-type">${etf.dividendFrequency}</span>
+            </div>
+            <div class="etf-name">${etf.name}</div>
+            <div class="etf-meta">${etf.issuer} · ${etf.type}</div>
+            <div class="etf-history">
+              ${divHistory.length > 0 ? `
+                <table class="history-table">
+                  <thead>
+                    <tr>
+                      <th>年度</th>
+                      <th>除息日</th>
+                      <th>現金股利</th>
+                      <th>殖利率</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${divHistory.slice(0, 5).map(d => `
+                      <tr>
+                        <td>${d.year}</td>
+                        <td>${d.exDate}</td>
+                        <td>$${d.cashDividend}</td>
+                        <td>${d.yieldAtEx}%</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              ` : '<div style="color: #888;">尚無配息紀錄</div>'}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleEtfCard(el) {
+      el.classList.toggle('expanded');
+    }
+
+    // Calculator
+    function initCalculator() {
+      const select = document.getElementById('calc-etf');
+      etfData.etfs.forEach(etf => {
+        const opt = document.createElement('option');
+        opt.value = etf.code;
+        opt.textContent = `${etf.code} - ${etf.name}`;
+        select.appendChild(opt);
+      });
+
+      document.getElementById('calc-btn').addEventListener('click', calculate);
+    }
+
+    function calculate() {
+      const code = document.getElementById('calc-etf').value;
+      const shares = parseInt(document.getElementById('calc-shares').value);
+
+      if (!code || !shares) {
+        showError('請選擇 ETF 並輸入股數');
+        return;
+      }
+
+      const etf = etfData.etfs.find(e => e.code === code);
+      const divHistory = dividendData[code] || [];
+
+      if (divHistory.length === 0) {
+        showError('此 ETF 尚無配息紀錄');
+        return;
+      }
+
+      let freqMultiplier = 1;
+      let freqText = '年配';
+      if (etf.dividendFrequency === '月配') { freqMultiplier = 12; freqText = '月配'; }
+      else if (etf.dividendFrequency === '季配') { freqMultiplier = 4; freqText = '季配'; }
+      else if (etf.dividendFrequency === '半年配') { freqMultiplier = 2; freqText = '半年配'; }
+
+      const avgDiv = divHistory.slice(0, freqMultiplier).reduce((sum, d) => sum + d.cashDividend, 0) / Math.min(divHistory.length, freqMultiplier);
+      const perDividend = avgDiv * shares;
+      const annualDiv = perDividend * freqMultiplier;
+
+      document.getElementById('calc-annual').textContent = `$${Math.round(annualDiv).toLocaleString()}`;
+      document.getElementById('calc-per-div').textContent = `$${Math.round(perDividend).toLocaleString()}`;
+      document.getElementById('calc-freq').textContent = freqText;
+      document.getElementById('calc-result').classList.add('show');
+    }
+
+    // Start App
+    init();
+  </script>
+</body>
+</html>
